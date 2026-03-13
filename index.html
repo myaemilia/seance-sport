@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Séance 20 min</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e0e;
+    --card: #161616;
+    --border: #2a2a2a;
+    --accent: #c8f060;
+    --accent2: #60f0c8;
+    --rest: #f0a060;
+    --text: #f0ede6;
+    --muted: #666;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px 16px 48px;
+  }
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.6rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--accent);
+    margin-bottom: 2px;
+  }
+  .subtitle { color: var(--muted); font-size: 0.7rem; margin-bottom: 20px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .progress-wrap { width: 100%; max-width: 480px; height: 3px; background: var(--border); border-radius: 2px; margin-bottom: 20px; }
+  .progress-fill { height: 100%; background: var(--accent); transition: width 0.5s ease; border-radius: 2px; }
+
+  .main-card {
+    width: 100%; max-width: 480px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 24px 20px 20px;
+    margin-bottom: 14px;
+    position: relative; overflow: hidden;
+  }
+  .main-card::before { content:''; position:absolute; top:0;left:0;right:0; height:3px; background:var(--accent); transition:background 0.3s; }
+  .main-card.rest::before { background: var(--rest); }
+
+  .step-label { font-size: 0.67rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; }
+  .exercise-name { font-family:'Syne',sans-serif; font-size: 1.45rem; font-weight: 700; line-height: 1.15; margin-bottom: 8px; }
+  .exercise-detail { font-size: 0.78rem; color: var(--accent); margin-bottom: 20px; line-height: 1.65; white-space: pre-line; }
+  .main-card.rest .exercise-detail { color: var(--rest); }
+
+  .timer-ring-wrap { display:flex; flex-direction:column; align-items:center; margin-bottom:20px; }
+  .timer-ring { position:relative; width:140px; height:140px; }
+  .timer-ring svg { position:absolute; top:0;left:0; transform:rotate(-90deg); }
+  .ring-bg { fill:none; stroke:var(--border); stroke-width:6; }
+  .ring-fg { fill:none; stroke:var(--accent); stroke-width:6; stroke-linecap:round; transition: stroke-dashoffset 0.9s linear, stroke 0.3s; }
+  .ring-fg.rest-color { stroke: var(--rest); }
+  .timer-center { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+  .timer-num { font-size:2.8rem; font-weight:500; letter-spacing:-0.04em; line-height:1; transition:color 0.3s; }
+  .timer-num.urgent { color: var(--rest); }
+  .timer-sub { font-size:0.6rem; color:var(--muted); letter-spacing:0.08em; text-transform:uppercase; margin-top:2px; }
+
+  .series-dots { display:flex; gap:8px; margin-bottom:20px; justify-content:center; flex-wrap:wrap; }
+  .dot { width:28px;height:28px; border-radius:50%; border:1.5px solid var(--border); display:flex;align-items:center;justify-content:center; font-size:0.62rem; color:var(--muted); transition:all 0.2s; }
+  .dot.active { border-color:var(--accent); color:var(--accent); background:rgba(200,240,96,0.08); }
+  .dot.done { border-color:var(--accent2); background:rgba(96,240,200,0.1); color:var(--accent2); }
+
+  .btn-row { display:flex; gap:10px; }
+  .btn { flex:1; padding:16px; border-radius:10px; border:1.5px solid var(--border); background:transparent; color:var(--text); font-family:'DM Mono',monospace; font-size:0.85rem; cursor:pointer; letter-spacing:0.05em; text-transform:uppercase; transition:all 0.15s; }
+  .btn:active { opacity:0.7; transform:scale(0.97); }
+  .btn.primary { background:var(--accent); color:#0e0e0e; border-color:var(--accent); font-weight:500; }
+  .btn.skip { flex:0 0 auto; padding:16px 18px; font-size:0.75rem; }
+
+  .list-wrap { width:100%; max-width:480px; }
+  .list-title { font-size:0.67rem; letter-spacing:0.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px; padding-left:4px; }
+  .ex-row { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:8px; margin-bottom:4px; border:1px solid transparent; font-size:0.75rem; transition:all 0.2s; }
+  .ex-row.current { background:rgba(200,240,96,0.06); border-color:rgba(200,240,96,0.2); }
+  .ex-row.completed { opacity:0.35; }
+  .ex-num { width:24px;height:24px; border-radius:50%; background:var(--border); display:flex;align-items:center;justify-content:center; font-size:0.62rem; flex-shrink:0; color:var(--muted); }
+  .ex-row.current .ex-num { background:var(--accent); color:#0e0e0e; }
+  .ex-row.completed .ex-num { background:rgba(96,240,200,0.15); color:var(--accent2); }
+  .ex-info { flex:1; }
+  .ex-info strong { display:block; color:var(--text); margin-bottom:1px; }
+  .ex-info span { color:var(--muted); font-size:0.67rem; }
+
+  .finish-screen { display:none; flex-direction:column; align-items:center; text-align:center; padding:48px 20px; max-width:480px; width:100%; }
+  .finish-screen.show { display:flex; }
+  .finish-icon { font-size:4rem; margin-bottom:16px; }
+  .finish-screen h2 { font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800; color:var(--accent2); margin-bottom:8px; }
+  .finish-screen p { color:var(--muted); font-size:0.8rem; margin-bottom:28px; line-height:1.7; }
+  .workout-wrap { width:100%; display:flex; flex-direction:column; align-items:center; }
+</style>
+</head>
+<body>
+
+<h1>SÉANCE 20 MIN</h1>
+<p class="subtitle">Élastique · Renfo fessiers</p>
+
+<div class="progress-wrap"><div class="progress-fill" id="progressBar" style="width:0%"></div></div>
+
+<div class="workout-wrap" id="workoutWrap">
+  <div class="main-card" id="mainCard">
+    <div class="step-label" id="stepLabel">Prête ?</div>
+    <div class="exercise-name" id="exName">Séance 20 min</div>
+    <div class="exercise-detail" id="exDetail">6 exercices · minuteur automatique\nLes pauses se déclenchent seules.</div>
+    <div class="timer-ring-wrap">
+      <div class="timer-ring">
+        <svg width="140" height="140" viewBox="0 0 140 140">
+          <circle class="ring-bg" cx="70" cy="70" r="62"/>
+          <circle class="ring-fg" id="ringFg" cx="70" cy="70" r="62" stroke-dasharray="389.6" stroke-dashoffset="0"/>
+        </svg>
+        <div class="timer-center">
+          <div class="timer-num" id="timerNum">—</div>
+          <div class="timer-sub" id="timerSub"></div>
+        </div>
+      </div>
+    </div>
+    <div class="series-dots" id="seriesDots"></div>
+    <div class="btn-row">
+      <button class="btn primary" id="mainBtn" onclick="mainAction()">Démarrer</button>
+      <button class="btn skip" onclick="skipStep()">→</button>
+    </div>
+  </div>
+
+  <div class="list-wrap">
+    <div class="list-title">Programme</div>
+    <div id="exerciseList"></div>
+  </div>
+</div>
+
+<div class="finish-screen" id="finishScreen">
+  <div class="finish-icon">🎉</div>
+  <h2>Bravo !</h2>
+  <p>Séance terminée.<br>Pense à t'étirer et à t'hydrater.</p>
+  <button class="btn primary" style="max-width:220px;margin:0 auto" onclick="resetWorkout()">Recommencer</button>
+</div>
+
+<script>
+const CIRC = 2 * Math.PI * 62;
+
+// ─── AUDIO (Web Audio API) ────────────────────────────────────
+let audioCtx = null;
+function getAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+function beep(freq, duration, vol=0.4, type='sine') {
+  try {
+    const ctx = getAudio();
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.type = type; o.frequency.setValueAtTime(freq, ctx.currentTime);
+    g.gain.setValueAtTime(vol, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+    o.start(ctx.currentTime); o.stop(ctx.currentTime + duration);
+  } catch(e) {}
+}
+// 3 bips courts de compte à rebours (5,4,3,2,1)
+function beepCountdown() { beep(880, 0.12, 0.3); }
+// 2 bips fin de série → pause
+function beepEndSet() {
+  beep(660, 0.15, 0.5);
+  setTimeout(()=>beep(880, 0.25, 0.5), 180);
+}
+// 3 bips fin de pause → go
+function beepGo() {
+  beep(660, 0.1, 0.4);
+  setTimeout(()=>beep(660, 0.1, 0.4), 150);
+  setTimeout(()=>beep(1046, 0.3, 0.6), 300);
+}
+// Fin de séance
+function beepFinish() {
+  [0,200,400,650].forEach((t,i)=>setTimeout(()=>beep(523+i*130, 0.35, 0.5),t));
+}
+
+function buildSteps() {
+  const S = [];
+  S.push({ type:'intro', name:'Séance 20 min', detail:'6 exercices · minuteur automatique\nLes pauses se déclenchent seules.', duration:0, exIdx:-1, seriesIdx:0, totalSeries:0 });
+
+  // 1. Squats
+  for(let i=0;i<3;i++){
+    S.push({ type:'exercise', name:'Squats libres', detail:'Descente lente 2s · remontée explosive\nDos droit, genoux dans l\'axe', duration:45, exIdx:0, seriesIdx:i, totalSeries:3 });
+    if(i<2) S.push({ type:'rest', name:'Récupération', detail:'Série '+(i+1)+'/3 terminée ✓\nProchain : Squats · série '+(i+2), duration:30, exIdx:0, seriesIdx:i, totalSeries:3 });
+  }
+  S.push({ type:'rest', name:'Pause — 1 min', detail:'Squats terminés ✓\nProchain : Élastique jambe avant\nMets-toi debout, élastique aux cuisses', duration:60, exIdx:0, isBetween:true, seriesIdx:2, totalSeries:3 });
+
+  // 2. Élastique avant
+  for(let i=0;i<3;i++){
+    S.push({ type:'exercise', name:'Élastique — Jambe avant', detail:'🦵 DROITE · extension avant', duration:20, exIdx:1, seriesIdx:i, totalSeries:3, leg:'D' });
+    S.push({ type:'exercise', name:'Élastique — Jambe avant', detail:'🦵 GAUCHE · extension avant', duration:20, exIdx:1, seriesIdx:i, totalSeries:3, leg:'G' });
+  }
+  S.push({ type:'rest', name:'Pause — 1 min', detail:'Jambe avant terminé ✓\nProchain : Élastique jambe arrière', duration:60, exIdx:1, isBetween:true, seriesIdx:2, totalSeries:3 });
+
+  // 3. Élastique arrière
+  for(let i=0;i<3;i++){
+    S.push({ type:'exercise', name:'Élastique — Jambe arrière', detail:'🦵 DROITE · extension arrière\nContracter le fessier', duration:20, exIdx:2, seriesIdx:i, totalSeries:3, leg:'D' });
+    S.push({ type:'exercise', name:'Élastique — Jambe arrière', detail:'🦵 GAUCHE · extension arrière\nContracter le fessier', duration:20, exIdx:2, seriesIdx:i, totalSeries:3, leg:'G' });
+  }
+  S.push({ type:'rest', name:'Pause — 1 min', detail:'Jambe arrière terminé ✓\nProchain : Élastique jambe côté', duration:60, exIdx:2, isBetween:true, seriesIdx:2, totalSeries:3 });
+
+  // 4. Élastique côté
+  for(let i=0;i<3;i++){
+    S.push({ type:'exercise', name:'Élastique — Jambe côté', detail:'🦵 DROITE · abduction latérale', duration:20, exIdx:3, seriesIdx:i, totalSeries:3, leg:'D' });
+    S.push({ type:'exercise', name:'Élastique — Jambe côté', detail:'🦵 GAUCHE · abduction latérale', duration:20, exIdx:3, seriesIdx:i, totalSeries:3, leg:'G' });
+  }
+  S.push({ type:'rest', name:'Pause — 1 min', detail:'Élastiques terminés ✓\nProchain : Squat crabe\nÉlastique aux cuisses, reste bas', duration:60, exIdx:3, isBetween:true, seriesIdx:2, totalSeries:3 });
+
+  // 5. Crabe
+  for(let i=0;i<3;i++){
+    S.push({ type:'exercise', name:'Squat crabe latéral', detail:'Pas latéraux D+G · reste bas\nDos droit, élastique aux cuisses', duration:40, exIdx:4, seriesIdx:i, totalSeries:3 });
+    if(i<2) S.push({ type:'rest', name:'Récupération', detail:'Série '+(i+1)+'/3 terminée ✓\nProchain : Crabe · série '+(i+2), duration:30, exIdx:4, seriesIdx:i, totalSeries:3 });
+  }
+  S.push({ type:'rest', name:'Pause — 1 min', detail:'Crabe terminé ✓\nProchain : Hip thrust\nAllonge-toi sur le dos', duration:60, exIdx:4, isBetween:true, seriesIdx:2, totalSeries:3 });
+
+  // 6. Hip thrust
+  for(let i=0;i<4;i++){
+    S.push({ type:'exercise', name:'Hip thrust — micro-reps', detail:'Hanches en haut · 5 petites pulsations\nContracter les fessiers fort en haut', duration:25, exIdx:5, seriesIdx:i, totalSeries:4 });
+    if(i<3) S.push({ type:'rest', name:'Récupération', detail:'Série '+(i+1)+'/4 terminée ✓\nProchain : Hip thrust · série '+(i+2), duration:20, exIdx:5, seriesIdx:i, totalSeries:4 });
+  }
+  return S;
+}
+
+const STEPS = buildSteps();
+const EX_META = [
+  { name:'Squats libres', info:'3 × 45s · pause 30s' },
+  { name:'Élastique — Jambe avant', info:'3 × (D 20s + G 20s)' },
+  { name:'Élastique — Jambe arrière', info:'3 × (D 20s + G 20s)' },
+  { name:'Élastique — Jambe côté', info:'3 × (D 20s + G 20s)' },
+  { name:'Squat crabe latéral', info:'3 × 40s · pause 30s' },
+  { name:'Hip thrust — micro-reps', info:'4 × 25s · pause 20s' },
+];
+
+let cur=0, timeLeft=0, stepDur=0, interval=null, running=false, started=false;
+
+function render() {
+  const s = STEPS[cur];
+  const isRest = s.type === 'rest';
+  document.getElementById('mainCard').className = 'main-card' + (isRest ? ' rest' : '');
+
+  // Label
+  let lbl = '';
+  if(s.type==='intro') lbl='Prête ?';
+  else if(s.type==='exercise') {
+    const legStr = s.leg ? ' · Jambe '+s.leg : '';
+    lbl = `Exo ${s.exIdx+1}/6  ·  Série ${s.seriesIdx+1}/${s.totalSeries}${legStr}`;
+  } else lbl = s.isBetween ? 'Pause exercice' : 'Récupération';
+  document.getElementById('stepLabel').textContent = lbl;
+
+  document.getElementById('exName').textContent = s.name;
+  document.getElementById('exDetail').textContent = s.detail;
+
+  // Timer
+  const tNum = document.getElementById('timerNum');
+  const rFg = document.getElementById('ringFg');
+  if(s.type==='intro') {
+    tNum.textContent='—'; document.getElementById('timerSub').textContent='';
+    rFg.style.strokeDashoffset=0; rFg.className='ring-fg';
+  } else {
+    tNum.textContent = timeLeft;
+    document.getElementById('timerSub').textContent = 'sec';
+    tNum.className = 'timer-num'+(timeLeft<=5&&running?' urgent':'');
+    const ratio = stepDur>0 ? (1-timeLeft/stepDur) : 0;
+    rFg.style.strokeDashoffset = ratio * CIRC;
+    rFg.className = 'ring-fg'+(isRest?' rest-color':'');
+  }
+
+  // Dots
+  const dots = document.getElementById('seriesDots');
+  dots.innerHTML='';
+  if(s.type==='exercise' && s.totalSeries>0) {
+    for(let i=0;i<s.totalSeries;i++){
+      const d=document.createElement('div');
+      d.className='dot'+(i<s.seriesIdx?' done':i===s.seriesIdx?' active':'');
+      d.textContent=i+1; dots.appendChild(d);
+    }
+  }
+
+  // Button
+  const btn=document.getElementById('mainBtn');
+  if(s.type==='intro') btn.textContent='Démarrer 🚀';
+  else if(!started) btn.textContent='Lancer';
+  else if(running) btn.textContent='Pause';
+  else btn.textContent='Reprendre';
+
+  // List
+  const list=document.getElementById('exerciseList');
+  list.innerHTML='';
+  EX_META.forEach((ex,ei)=>{
+    const row=document.createElement('div');
+    const isCur=s.exIdx===ei, isDone=s.exIdx>ei;
+    row.className='ex-row'+(isCur?' current':isDone?' completed':'');
+    row.innerHTML=`<div class="ex-num">${isDone?'✓':ei+1}</div><div class="ex-info"><strong>${ex.name}</strong><span>${ex.info}</span></div>`;
+    list.appendChild(row);
+  });
+
+  document.getElementById('progressBar').style.width = (Math.min(100,(cur/(STEPS.length-1))*100))+'%';
+}
+
+function startTimer() {
+  running=true; render();
+  if(STEPS[cur].type==='rest') beepGo();
+  interval=setInterval(()=>{
+    timeLeft--;
+    document.getElementById('timerNum').textContent=timeLeft;
+    document.getElementById('timerNum').className='timer-num'+(timeLeft<=5?' urgent':'');
+    const ratio=stepDur>0?(1-timeLeft/stepDur):1;
+    document.getElementById('ringFg').style.strokeDashoffset=ratio*CIRC;
+    if(timeLeft>0 && timeLeft<=3) beepCountdown();
+    if(timeLeft<=0){
+      clearInterval(interval);interval=null;running=false;
+      if(navigator.vibrate) navigator.vibrate([150,80,150]);
+      const ns=STEPS[cur+1];
+      if(!ns) beepFinish();
+      else if(ns.type==='rest') beepEndSet();
+      else beepGo();
+      next();
+    }
+  },1000);
+}
+
+function next() {
+  cur++; started=false; running=false;
+  if(interval){clearInterval(interval);interval=null;}
+  if(cur>=STEPS.length){finish();return;}
+  const s=STEPS[cur]; timeLeft=s.duration||0; stepDur=timeLeft;
+  if(s.type==='rest'){render();started=true;startTimer();}
+  else render();
+}
+
+function mainAction() {
+  getAudio(); // déverrouille l'audio sur interaction utilisateur
+  if(STEPS[cur].type==='intro'){next();return;}
+  if(!started){started=true;startTimer();}
+  else if(running){clearInterval(interval);interval=null;running=false;render();}
+  else startTimer();
+}
+
+function skipStep(){
+  if(interval){clearInterval(interval);interval=null;}
+  running=false;started=false;next();
+}
+
+function finish(){
+  document.getElementById('workoutWrap').style.display='none';
+  document.getElementById('finishScreen').classList.add('show');
+  document.getElementById('progressBar').style.width='100%';
+  if(navigator.vibrate) navigator.vibrate([200,100,200,100,400]);
+  beepFinish();
+}
+
+function resetWorkout(){
+  cur=0;started=false;running=false;
+  if(interval)clearInterval(interval);interval=null;
+  document.getElementById('finishScreen').classList.remove('show');
+  document.getElementById('workoutWrap').style.display='flex';
+  timeLeft=STEPS[0].duration||0;stepDur=timeLeft;render();
+}
+
+(function(){timeLeft=STEPS[0].duration||0;stepDur=timeLeft;render();})();
+</script>
+</body>
+</html>
